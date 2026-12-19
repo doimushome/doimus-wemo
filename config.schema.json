@@ -1,0 +1,31 @@
+{
+  "schema": {
+    "type": "object",
+    "properties": {
+      "devices": {
+        "title": "Device IP Addresses",
+        "type": "array",
+        "description": "One IP address per line. Leave empty to find devices automatically.",
+        "items": {
+          "type": "string"
+        },
+        "discover": {
+          "action": "discover",
+          "params": {},
+          "valueKey": "ip",
+          "labelKey": "name",
+          "hint": "Tap Scan to find WeMo devices on your network"
+        }
+      },
+      "pollInterval": {
+        "title": "Poll Interval (seconds)",
+        "type": "integer",
+        "default": 10,
+        "minimum": 5,
+        "maximum": 3600,
+        "description": "How often to poll device state.",
+        "advanced": true
+      }
+    }
+  }
+}

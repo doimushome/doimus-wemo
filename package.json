@@ -1,0 +1,19 @@
+{
+  "name": "doimus-wemo",
+  "version": "0.0.3",
+  "description": "Doimus plugin for Belkin WeMo smart devices",
+  "license": "MIT",
+  "author": "Matteo Crippa",
+  "main": "index.js",
+  "doimus": {
+    "type": "native",
+    "test_action": "testConfig"
+  },
+  "dependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/doimushome/doimus-wemo.git"
+  },
+  "bugs": "https://github.com/doimushome/doimus-wemo/issues",
+  "homepage": "https://github.com/doimushome/doimus-wemo#readme"
+}
