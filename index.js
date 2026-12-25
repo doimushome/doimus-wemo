@@ -8,6 +8,8 @@ const SSDP_ADDR = "239.255.255.250";
 const SSDP_PORT = 1900;
 const SSDP_ST = "urn:Belkin:device:**";
 const SSDP_TIMEOUT = 4000;
+const BASIC_PATH = "/upnp/control/basic1";
+const BASIC_SERVICE = "urn:Belkin:service:basicevent:1";
 
 function extractXML(xml, tag) {
   const m = xml.match(new RegExp("<" + tag + ">(.*?)</" + tag + ">"));
@@ -51,7 +53,6 @@ async function soapRequest(host, port, path, service, action, bodyFields) {
     headers: {
       SOAPACTION: `"${service}#${action}"`,
       "Content-Type": 'text/xml; charset="utf-8"',
-      "Content-Length": String(Buffer.byteLength(soap)),
     },
     body: soap,
     signal: AbortSignal.timeout(TIMEOUT),
@@ -87,19 +88,12 @@ async function tryDiscoverAtIP(ip) {
 function ssdpDiscover() {
   return new Promise((resolve) => {
     const socket = dgram.createSocket("udp4");
-    const seen = new Set();
-    const locations = [];
+    const locations = new Set();
 
     socket.on("message", (msg) => {
       const text = msg.toString();
       const m = text.match(/LOCATION:\s*(https?:\/\/[^\s\r\n]+)/i);
-      if (m) {
-        const loc = m[1].trim();
-        if (!seen.has(loc)) {
-          seen.add(loc);
-          locations.push(loc);
-        }
-      }
+      if (m) locations.add(m[1].trim());
     });
 
     socket.on("error", () => {});
@@ -129,7 +123,7 @@ function ssdpDiscover() {
       } catch (e) {
         /* ignore */
       }
-      resolve(locations);
+      resolve([...locations]);
     }, SSDP_TIMEOUT);
   });
 }
@@ -184,13 +178,7 @@ async function fetchAndRegisterDevice(ip, api) {
 }
 
 async function pollOneDevice(deviceId, info, api) {
-  const xml = await soapRequest(
-    info.ip,
-    info.port,
-    "/upnp/control/basic1",
-    "urn:Belkin:service:basicevent:1",
-    "GetBinaryState",
-  );
+  const xml = await soapRequest(info.ip, info.port, BASIC_PATH, BASIC_SERVICE, "GetBinaryState");
   const state = extractXML(xml, "BinaryState");
 
   if (info.type === "sensor") {
@@ -376,12 +364,7 @@ module.exports = {
         if (key === "on") {
           const body = { BinaryState: value ? 1 : 0 };
           await soapRequest(
-            info.ip,
-            info.port,
-            "/upnp/control/basic1",
-            "urn:Belkin:service:basicevent:1",
-            "SetBinaryState",
-            body,
+            info.ip, info.port, BASIC_PATH, BASIC_SERVICE, "SetBinaryState", body,
           );
           info.lastState.on = value === true;
           api.updateDeviceState(deviceId, { on: value === true });
@@ -389,12 +372,7 @@ module.exports = {
           const b = Math.max(0, Math.min(100, Math.round(value)));
           const body = { BinaryState: b > 0 ? 1 : 0, brightness: b };
           await soapRequest(
-            info.ip,
-            info.port,
-            "/upnp/control/basic1",
-            "urn:Belkin:service:basicevent:1",
-            "SetBinaryState",
-            body,
+            info.ip, info.port, BASIC_PATH, BASIC_SERVICE, "SetBinaryState", body,
           );
           info.lastState.brightness = b;
           api.updateDeviceState(deviceId, { brightness: b, on: b > 0 });
